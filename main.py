@@ -40,35 +40,34 @@ def apply_highpass_filter(data: np.ndarray, sample_rate: int, cutoff: int = 80) 
     Applica un filtro passa-alto per rimuovere frequenze sub-basse e rimbombi.
     """
     b, a = butter(2, cutoff / (0.5 * sample_rate), btype='high', analog=False)
-    return lfilter(b, a, data)
+    return lfilter(b, a, data, axis=0)
+
+
+def _band_gain(data: np.ndarray, sample_rate: int, freq_low: int, freq_high: int, gain_db: float) -> np.ndarray:
+    """Somma la banda con guadagno (10^(dB/20) - 1): negativo attenua, positivo esalta."""
+    freq_high = min(freq_high, sample_rate * 0.45)
+    b, a = butter(
+        2,
+        [freq_low / (0.5 * sample_rate), freq_high / (0.5 * sample_rate)],
+        btype='band'
+    )
+    band = lfilter(b, a, data, axis=0)
+    factor = 10 ** (gain_db / 20) - 1
+    return data + band * factor
 
 
 def reduce_boxiness(data: np.ndarray, sample_rate: int, freq_low: int = 200, freq_high: int = 400, gain_db: int = -3) -> np.ndarray:
     """
     Attenua la banda medio-bassa per ridurre l'effetto 'scatola' della registrazione.
     """
-    b, a = butter(
-        2,
-        [freq_low / (0.5 * sample_rate), freq_high / (0.5 * sample_rate)],
-        btype='band'
-    )
-    filtered = lfilter(b, a, data)
-    factor = 10 ** (gain_db / 20)
-    return data + (filtered * factor)
+    return _band_gain(data, sample_rate, freq_low, freq_high, gain_db)
 
 
 def boost_presence_band(data: np.ndarray, sample_rate: int, freq_low: int = 3000, freq_high: int = 5000, gain_db: int = 3) -> np.ndarray:
     """
     Esaltazione della banda di presenza (3kHz - 5kHz) per migliorare l'intelligibilità vocale.
     """
-    b, a = butter(
-        2,
-        [freq_low / (0.5 * sample_rate), freq_high / (0.5 * sample_rate)],
-        btype='band'
-    )
-    boosted = lfilter(b, a, data)
-    factor = 10 ** (gain_db / 20)
-    return data + (boosted * factor)
+    return _band_gain(data, sample_rate, freq_low, freq_high, gain_db)
 
 
 # ==========================================
@@ -94,13 +93,19 @@ def process_audio_file(
     :return: True in caso di elaborazione riuscita, False altrimenti.
     """
     try:
-        audio = AudioSegment.from_file(str(input_path))
+        # Pipeline interna a 16 bit: conversione esplicita dell'ingresso
+        audio = AudioSegment.from_file(str(input_path)).set_sample_width(2)
         sample_rate = audio.frame_rate
-        samples = np.array(audio.get_array_of_samples()).astype(np.float32)
+        channels = audio.channels
+        # Matrice (n_campioni, canali): ogni passaggio DSP lavora per canale
+        samples = np.array(audio.get_array_of_samples()).astype(np.float64).reshape(-1, channels)
 
-        # 1. Noise Reduction
+        # 1. Noise Reduction (per canale)
         if do_noise:
-            samples = nr.reduce_noise(y=samples, sr=sample_rate)
+            samples = np.stack(
+                [nr.reduce_noise(y=samples[:, c], sr=sample_rate) for c in range(channels)],
+                axis=1
+            )
 
         # 2. Equalizzazione Strutturale (High-pass + Boxiness + Presence)
         if do_eq:
@@ -109,26 +114,27 @@ def process_audio_file(
             samples = boost_presence_band(samples, sample_rate)
 
         # 3. De-Esser Dedicato (Attenuazione 5-8 kHz)
-        if do_deesser:
-            b, a = butter(2, [5000 / (sample_rate * 0.5), 8000 / (sample_rate * 0.5)], btype='band')
-            sibilance = lfilter(b, a, samples)
-            samples -= sibilance * 0.4
+        if do_deesser and sample_rate > 16000:
+            hi = min(8000, sample_rate * 0.45)
+            b, a = butter(2, [5000 / (sample_rate * 0.5), hi / (sample_rate * 0.5)], btype='band')
+            sibilance = lfilter(b, a, samples, axis=0)
+            samples = samples - sibilance * 0.4
 
         # 4. Compressione Dinamica
         if do_comp:
             audio_temp = AudioSegment(
-                samples.astype(np.int16).tobytes(),
+                np.clip(samples, -32768, 32767).astype(np.int16).tobytes(),
                 frame_rate=sample_rate,
-                sample_width=audio.sample_width,
-                channels=audio.channels
+                sample_width=2,
+                channels=channels
             )
             audio_temp = effects.compress_dynamic_range(audio_temp)
-            samples = np.array(audio_temp.get_array_of_samples()).astype(np.float32)
+            samples = np.array(audio_temp.get_array_of_samples()).astype(np.float64).reshape(-1, channels)
 
         # 5. Saturazione Armonica Leggera
         if do_sat:
-            samples = samples * 1.02
-            samples = np.tanh(samples) * 32767
+            # tanh sul segnale normalizzato -1..1, poi ritorno in scala 16 bit
+            samples = np.tanh((samples / 32768.0) * 1.02) * 32767
 
         # 6. Limiter
         if do_limit:
@@ -137,11 +143,12 @@ def process_audio_file(
                 samples = samples * (30000 / peak)
 
         # Ricostruzione ed esportazione
+        samples = np.nan_to_num(samples)
         out_audio = AudioSegment(
-            samples.astype(np.int16).tobytes(),
+            np.clip(np.round(samples), -32768, 32767).astype(np.int16).tobytes(),
             frame_rate=sample_rate,
-            sample_width=audio.sample_width,
-            channels=audio.channels
+            sample_width=2,
+            channels=channels
         )
         
         out_audio.export(str(output_path), format="wav")
