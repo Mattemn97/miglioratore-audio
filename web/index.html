@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <script src="mf-log.js" data-app="miglioratore-audio"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Miglioratore audio · Matteo Filippini</title>
+  <meta name="description" content="Ottimizza in massa i tuoi file audio direttamente nel browser: riduzione rumore, equalizzazione, de-esser, compressione e limiter. Nessun upload.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='78' font-size='80' text-anchor='middle'>🎧</text></svg>">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="mf-theme.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="mf-theme.js"></script>
+</head>
+<body>
+  <header class="mf-topbar">
+    <a class="mf-home" href="https://mattemn97.github.io/" title="Tutti i progetti di Matteo Filippini"><span class="mf-mark">MF</span><span class="mf-home-name">← Tutti i progetti</span></a>
+    <span class="mf-sep">/</span>
+    <h1 class="mf-app-title">Miglioratore audio</h1>
+    <div class="mf-topbar-actions">
+      <a class="mf-btn mf-btn-sm cross" href="https://mattemn97.github.io/miglioratore-immagini/"><i class="fa-solid fa-image"></i><span>Miglioratore immagini</span></a>
+      <a class="mf-icon-btn" href="https://github.com/Mattemn97/miglioratore-audio" target="_blank" rel="noopener" aria-label="Codice su GitHub"><i class="fa-brands fa-github"></i></a>
+      <button class="mf-icon-btn" id="mfTheme" type="button" aria-label="Cambia tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
+    </div>
+  </header>
+
+  <main class="mf-main">
+    <section class="mf-hero">
+      <p class="mf-eyebrow">// mastering nel browser</p>
+      <h1>Miglioratore audio</h1>
+      <p>Carica uno o più file audio e applica la stessa catena DSP dello script Python: riduzione rumore, equalizzazione, de-esser, compressione, saturazione e limiter. Tutto avviene nel tuo browser: nessun file viene caricato su un server.</p>
+    </section>
+
+    <div class="layout">
+      <section class="mf-card">
+        <div class="mf-card-head"><h2><span class="mf-step">1</span> File e impostazioni</h2></div>
+
+        <label id="drop" class="drop" for="fileInput">
+          <i class="fa-solid fa-file-audio"></i>
+          <strong>Trascina qui i file audio</strong>
+          <span class="muted small">oppure clicca per sceglierli (WAV, MP3, FLAC, OGG, M4A)</span>
+        </label>
+        <input id="fileInput" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" multiple class="hidden">
+
+        <p class="mf-label top">Moduli DSP</p>
+        <div class="opts" id="opts">
+          <label><input type="checkbox" id="optNoise" checked> Riduzione rumore</label>
+          <label><input type="checkbox" id="optEq" checked> Equalizzazione (HPF 80 Hz, −3 dB 200–400 Hz, +3 dB 3–5 kHz)</label>
+          <label><input type="checkbox" id="optDeess" checked> De-esser (5–8 kHz)</label>
+          <label><input type="checkbox" id="optComp" checked> Compressione dinamica (−20 dB, 4:1)</label>
+          <label><input type="checkbox" id="optSat"> Saturazione armonica leggera</label>
+          <label><input type="checkbox" id="optLimit" checked> Limiter finale (≈ −0.8 dBFS)</label>
+        </div>
+
+        <label class="mf-label top" for="format">Formato di uscita</label>
+        <select id="format" class="mf-select">
+          <option value="wav">WAV 16 bit</option>
+          <option value="mp3">MP3 192 kbps</option>
+        </select>
+
+        <button id="btnRun" class="mf-btn mf-btn-primary mf-btn-block top" disabled><i class="fa-solid fa-wand-magic-sparkles"></i> Elabora tutti</button>
+        <button id="btnZip" class="mf-btn mf-btn-block top" disabled><i class="fa-solid fa-file-zipper"></i> Scarica tutto (ZIP)</button>
+        <div class="progress top" aria-hidden="true"><div id="progressBar"></div></div>
+        <p id="status" class="muted small">Nessun file caricato.</p>
+      </section>
+
+      <section class="mf-card">
+        <div class="mf-card-head">
+          <h2><span class="mf-step">2</span> Tracce</h2>
+          <button id="btnClear" class="mf-btn mf-btn-sm" disabled><i class="fa-solid fa-trash"></i> Svuota</button>
+        </div>
+        <div id="list" class="list"><p class="muted small">Le tracce caricate compariranno qui, con il player prima/dopo.</p></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mf-footer">Tutto avviene nel tuo browser · <a href="https://github.com/Mattemn97/miglioratore-audio">codice su GitHub</a> · <a href="https://mattemn97.github.io/">mattemn97.github.io</a></footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+  <script src="dsp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

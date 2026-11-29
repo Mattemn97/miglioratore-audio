@@ -5,6 +5,12 @@
 ![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
 ![Pydub](https://img.shields.io/badge/Audio-Pydub-red)
 
+## 🌐 Versione web
+
+Prova la versione online, che gira interamente nel browser (nessun upload): **https://mattemn97.github.io/miglioratore-audio/**
+
+Il codice del sito è nella cartella `web/` e viene pubblicato su GitHub Pages a ogni push su `main`.
+
 ## 🚀 Il Tuo Studio di Mastering in Riga di Comando
 
 **AudioOptimizer Pro** è un framework enterprise progettato per l'ottimizzazione massiva di asset sonori. Sviluppato per podcasting, game design e dataset per il Machine Learning, questo tool automatizza la complessa catena di segnale (DSP) necessaria per trasformare registrazioni grezze in prodotti audio professionali e cristallini.
