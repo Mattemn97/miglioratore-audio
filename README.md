@@ -7,7 +7,7 @@
 
 ## 🌐 Versione web
 
-Prova la versione online, che gira interamente nel browser (nessun upload): **https://mattemn97.github.io/miglioratore-audio/**
+Prova la versione online, che gira interamente nel browser (nessun upload): **https://www.matteo-filippini.it/miglioratore-audio/**
 
 Il codice del sito è nella cartella `web/` e viene pubblicato su GitHub Pages a ogni push su `main`.
 
